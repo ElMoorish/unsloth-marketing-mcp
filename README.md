@@ -75,6 +75,23 @@ show me the best one, animate it with a slow push-in, then add our logo and a 'C
 Any other Studio model id works too. License summaries are not legal advice; the Hugging Face
 model card is the controlling document.
 
+## Measured on a real 8 GB machine
+
+Tested on 2026-11-26 with Unsloth Studio 2026.11.5, an RTX 4060 (8 GB) and 16 GB of RAM on Windows 11.
+
+| Job | Result |
+|---|---|
+| FLUX.3 Klein Q4_K_M, 2 images at 864×1536 (model already loaded) | 129 s, about 65 s per image |
+| First FLUX.3 Klein load | over 4 minutes |
+| Wan 2.2 TI2V-5B, 81 frames at 704×1280 | 2 h 12 min (RAM ran out and Windows paged to disk) |
+| `add_brand_overlay` | 0.3 s |
+| Peak VRAM / GPU temperature | 7.9 of 8 GB / 62 °C |
+
+Because of that video time, version 0.1.2 defaults to 49 frames and only loads a video model when
+8 GB of RAM is free. Close browsers and other heavy apps before a video, and set NVIDIA Control
+Panel > CUDA Sysmem Fallback Policy to "Prefer No Sysmem Fallback". The shorter default has not
+been timed yet; expect roughly 30 to 60 minutes on similar hardware.
+
 ## Settings (environment variables)
 
 | Variable | Default |
