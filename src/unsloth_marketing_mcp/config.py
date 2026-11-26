@@ -28,6 +28,7 @@ class Settings:
     # Admission thresholds for an 8 GB GPU / 16 GB RAM Windows machine.
     min_free_ram_mb: int = 6144  # before a model load
     min_free_ram_loaded_mb: int = 1536  # when the model is already resident
+    min_free_ram_video_mb: int = 8192  # before a video model loads (it streams weights from RAM)
     vram_buffer_mb: int = 600
     max_gpu_temp_c: int = 83
     # Longest a tool call blocks before handing back a job id. Claude Desktop cuts calls
@@ -63,6 +64,7 @@ class Settings:
             extra_input_dirs=_paths(os.environ.get("MARKETING_INPUT_DIRS", "")),
             min_free_ram_mb=_int("MIN_FREE_RAM_MB", cls.min_free_ram_mb),
             min_free_ram_loaded_mb=_int("MIN_FREE_RAM_LOADED_MB", cls.min_free_ram_loaded_mb),
+            min_free_ram_video_mb=_int("MIN_FREE_RAM_VIDEO_MB", cls.min_free_ram_video_mb),
             vram_buffer_mb=_int("VRAM_BUFFER_MB", cls.vram_buffer_mb),
             max_gpu_temp_c=_int("MAX_GPU_TEMP_C", cls.max_gpu_temp_c),
             max_tool_wait_s=max(5, min(_int("MAX_TOOL_WAIT_S", cls.max_tool_wait_s), 200)),

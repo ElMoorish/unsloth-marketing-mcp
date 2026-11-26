@@ -185,3 +185,15 @@ async def test_loaded_model_needs_less_free_ram(env, monkeypatch):
         r = sc(await c.call_tool("generate_marketing_image", {"prompt": "bottle"}))
     assert r["status"] == "completed", r
     assert not any(c[0] == "load_model" for c in fake.calls)
+
+
+async def test_video_load_needs_more_free_ram(env, monkeypatch):
+    fake, s, server = env
+    monkeypatch.setattr(hardware, "read_telemetry", lambda gpu_index=0: hardware.Telemetry(
+        gpu_available=True, vram_total_mb=8188, vram_used_mb=900, vram_free_mb=7288,
+        gpu_temp_c=50, ram_total_mb=16000, ram_available_mb=7000))  # fine for images, not video
+    async with Client(server) as c:
+        r = sc(await c.call_tool("generate_marketing_video", {"prompt": "push-in"}))
+        r = sc(await c.call_tool("get_job_status", {"job_id": r["job_id"], "wait_s": 10}))
+    assert r["status"] == "failed" and "8192 MB" in r["error"]
+    assert not any(c[0] == "load_model" for c in fake.calls)

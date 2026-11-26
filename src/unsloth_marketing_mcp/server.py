@@ -201,7 +201,7 @@ def build(settings: Optional[Settings] = None, studio_transport: Any = None) -> 
         end_image: Annotated[Optional[str], Field(description="Workspace path of the frame to end on, if the model supports it.")] = None,
         aspect: Literal["9:16", "16:9", "1:1", "4:5"] = "9:16",
         size: Annotated[Optional[str], Field(description="Exact WIDTHxHEIGHT from studio_check video_size_presets; overrides aspect.")] = None,
-        num_frames: Annotated[Optional[int], Field(ge=5, le=1024, description="Frame count (4n+1). Default 81, the 8 GB safe maximum.")] = None,
+        num_frames: Annotated[Optional[int], Field(ge=5, le=1024, description="Frame count (4n+1). Default 49 (about 2 s at 24 fps). Up to 81 without allow_long; each extra frame costs minutes on 8 GB.")] = None,
         seconds: Annotated[Optional[float], Field(gt=0, le=20, description="Length in seconds instead of num_frames.")] = None,
         fps: Optional[int] = None,
         model: Annotated[Optional[str], Field(description="Default wan2.2-ti2v-5b.")] = None,
@@ -219,7 +219,7 @@ def build(settings: Optional[Settings] = None, studio_transport: Any = None) -> 
             raise ToolError(f"{info.display_name} does not fit an 8 GB GPU: {info.notes}")
         notes: list[str] = []
         if seconds is None and num_frames is None:
-            num_frames = 81
+            num_frames = 49
         if seconds is not None and num_frames is not None:
             raise ToolError("Give seconds or num_frames, not both.")
         if seconds is not None and not allow_long and seconds > 5:
@@ -243,7 +243,7 @@ def build(settings: Optional[Settings] = None, studio_transport: Any = None) -> 
         params["_input_paths"] = input_paths
         job, dup = mgr.submit("video", params, dedupe_key("video", {**params, "input_files": input_paths}))
         view = job_view(await mgr.wait(job.id, 1.0))
-        view["expected"] = "An 8 GB GPU usually takes several minutes per clip. Poll with get_job_status."
+        view["expected"] = "On an 8 GB GPU with 16 GB RAM a clip can take 30-100 minutes (an 81-frame 9:16 clip took about 2 hours in testing). Poll with get_job_status; the user can keep working."
         if dup:
             view["note"] = "An identical request was already running; this is that job."
         return view

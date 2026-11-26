@@ -42,11 +42,18 @@ class Pipeline:
         self.studio = studio
 
     # -- shared steps ---------------------------------------------------------------------
-    async def _admit(self, job: Job, mgr: JobManager, need_mb: Optional[int], loaded: bool) -> list[str]:
+    async def _admit(
+        self, job: Job, mgr: JobManager, need_mb: Optional[int], loaded: bool, kind: str = "image"
+    ) -> list[str]:
+        # A video model on 8 GB streams part of its weights from system RAM, so loading one
+        # needs far more free RAM than an image model (measured on an RTX 4060 / 16 GB PC).
+        floor = self.s.min_free_ram_mb
+        if kind == "video" and not loaded:
+            floor = max(floor, self.s.min_free_ram_video_mb)
         for _ in range(8):  # up to ~2 minutes of thermal cool-down
             a = hardware.admit(
                 need_vram_mb=need_mb,
-                min_free_ram_mb=self.s.min_free_ram_mb,
+                min_free_ram_mb=floor,
                 min_free_ram_loaded_mb=self.s.min_free_ram_loaded_mb,
                 vram_buffer_mb=self.s.vram_buffer_mb,
                 max_gpu_temp_c=self.s.max_gpu_temp_c,
@@ -103,7 +110,7 @@ class Pipeline:
                 warnings.append(f"First use downloads about {gb:.1f} GB; this job waits for it.")
         except StudioError as e:
             warnings.append(f"plan_load unavailable ({e}); using the connector's own estimate.")
-        warnings += await self._admit(job, mgr, need_mb, loaded=False)
+        warnings += await self._admit(job, mgr, need_mb, loaded=False, kind=kind)
 
         mgr.progress(job.id, f"loading {repo}")
         res = await self.studio.call("load_model", {"model": repo, "kind": kind, "wait_s": 240}, timeout=300)

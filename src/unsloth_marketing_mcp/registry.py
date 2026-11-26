@@ -78,7 +78,8 @@ MODELS: tuple[ModelInfo, ...] = (
         est_vram_mb=6500,
         notes=(
             "Text- or image-to-video. Start from an approved still (start_image) for product shots. "
-            "Keep clips short (49-81 frames); expect several minutes per clip on an 8 GB card."
+            "Keep clips short (49 frames default). On an RTX 4060 with 16 GB RAM, Studio streams part of "
+            "the model from RAM: an 81-frame 9:16 clip took about 2 hours. Close other apps first."
         ),
         aliases=("wan", "wan2.2", "wan-5b"),
     ),
