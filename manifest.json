@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "unsloth-marketing-studio",
   "display_name": "Unsloth Studio Marketing (8 GB GPU)",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Make marketing images and short videos on your own GPU with Unsloth Studio, with VRAM and RAM checks and a background job queue.",
   "long_description": "Connects Claude Desktop to a local Unsloth Studio (http://127.0.0.1:8888) through Studio's own MCP server. Adds what an 8 GB / 16 GB RAM Windows PC needs: GPU and RAM checks before every job, a one-at-a-time job queue so long video renders never hit Claude Desktop's tool timeout, explicit image/video model swaps, marketing canvas presets, previews and video contact sheets Claude can look at, exact logo and CTA overlays, and a .recipe.json beside every file. Requires Unsloth Studio with Settings > Agents > Allow agent connections turned on and a full-access API key.",
   "author": { "name": "Unsloth Marketing MCP contributors" },

@@ -83,7 +83,9 @@ model card is the controlling document.
 | `UNSLOTH_API_KEY` | required |
 | `MARKETING_WORKSPACE` | `~/UnslothMarketing` |
 | `MARKETING_INPUT_DIRS` | extra folders inputs may come from (`;` separated on Windows) |
-| `MIN_FREE_RAM_MB` / `VRAM_BUFFER_MB` / `MAX_GPU_TEMP_C` | `6144` / `600` / `83` |
+| `MIN_FREE_RAM_MB` | `6144`: free RAM needed before a model loads |
+| `MIN_FREE_RAM_LOADED_MB` | `1536`: free RAM needed when the model is already loaded |
+| `VRAM_BUFFER_MB` / `MAX_GPU_TEMP_C` | `600` / `83` |
 | `MAX_TOOL_WAIT_S` | `50` |
 
 ## Develop

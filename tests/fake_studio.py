@@ -30,13 +30,17 @@ def mp4_bytes() -> bytes:
 
 
 class FakeStudio:
-    def __init__(self, video_polls_until_done: int = 2):
+    def __init__(self, video_polls_until_done: int = 2, slow_load_polls: int = 0):
         self.files: dict[str, bytes] = {}
         self.calls: list[tuple[str, dict]] = []
         self.image_model: Optional[str] = None
         self.video_model: Optional[str] = None
         self.videos: dict[str, dict] = {}
         self.polls_needed = video_polls_until_done
+        # >0: load_model returns "loading" + job_id, then get_job(kind="load") reports
+        # "running" (load=None) this many times before "completed", like real Studio.
+        self.slow_load_polls = slow_load_polls
+        self.loads: dict[str, dict] = {}
         self.mcp = self._build()
 
     def _log(self, name: str, **kw: Any) -> None:
@@ -71,6 +75,10 @@ class FakeStudio:
         @m.tool
         def load_model(model: str, kind: Optional[str] = None, wait_s: int = 240) -> dict:
             fs._log("load_model", model=model, kind=kind)
+            if fs.slow_load_polls:
+                lid = f"load{len(fs.loads)}"
+                fs.loads[lid] = {"model": model, "kind": kind, "polls": 0}
+                return {"kind": kind, "model": model, "loaded": False, "status": "loading", "job_id": lid}
             if kind == "image":
                 fs.image_model = model
             else:
@@ -120,6 +128,17 @@ class FakeStudio:
         @m.tool
         def get_job(kind: str, id: Optional[str] = None, wait_s: int = 0, return_media: str = "inline") -> dict:
             fs._log("get_job", kind=kind, id=id)
+            if kind == "load":
+                ld = fs.loads[id]
+                ld["polls"] += 1
+                if ld["polls"] <= fs.slow_load_polls:
+                    return {"kind": "load", "id": id, "status": "running", "load": None}
+                if ld["kind"] == "image":
+                    fs.image_model = ld["model"]
+                else:
+                    fs.video_model = ld["model"]
+                return {"kind": "load", "id": id, "status": "completed",
+                        "load": {"kind": ld["kind"], "model": ld["model"], "loaded": True, "status": "loaded"}}
             v = fs.videos[id]
             if v["cancelled"]:
                 return {"kind": "video", "id": id, "status": "cancelled", "error": "cancelled"}

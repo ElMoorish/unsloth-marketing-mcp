@@ -99,6 +99,7 @@ def admit(
     need_vram_mb: Optional[int],
     min_free_ram_mb: int,
     vram_buffer_mb: int,
+    min_free_ram_loaded_mb: Optional[int] = None,
     max_gpu_temp_c: int,
     model_already_loaded: bool,
     telemetry: Optional[Telemetry] = None,
@@ -113,9 +114,14 @@ def admit(
     reasons: list[str] = []
     warnings: list[str] = []
     wait_s = 0.0
-    if t.ram_available_mb < min_free_ram_mb:
+    # Loading a model needs headroom for weights and text encoders passing through RAM. Once the
+    # model is resident, generating needs far less, so a smaller floor applies.
+    need_ram = min_free_ram_mb
+    if model_already_loaded and min_free_ram_loaded_mb is not None:
+        need_ram = min(min_free_ram_mb, min_free_ram_loaded_mb)
+    if t.ram_available_mb < need_ram:
         reasons.append(
-            f"Only {t.ram_available_mb} MB of system RAM is free; this job needs {min_free_ram_mb} MB. "
+            f"Only {t.ram_available_mb} MB of system RAM is free; this job needs {need_ram} MB. "
             "Close memory-heavy apps (browsers, editors, games) and try again."
         )
     if t.gpu_available:

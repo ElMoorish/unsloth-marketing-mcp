@@ -47,6 +47,7 @@ class Pipeline:
             a = hardware.admit(
                 need_vram_mb=need_mb,
                 min_free_ram_mb=self.s.min_free_ram_mb,
+                min_free_ram_loaded_mb=self.s.min_free_ram_loaded_mb,
                 vram_buffer_mb=self.s.vram_buffer_mb,
                 max_gpu_temp_c=self.s.max_gpu_temp_c,
                 model_already_loaded=loaded,
@@ -106,15 +107,21 @@ class Pipeline:
 
         mgr.progress(job.id, f"loading {repo}")
         res = await self.studio.call("load_model", {"model": repo, "kind": kind, "wait_s": 240}, timeout=300)
-        while res.get("status") == "loading" and res.get("job_id"):
+        load_id = res.get("job_id")
+        # Studio's get_job(kind="load") reports "queued"/"running" while it works, with load=None,
+        # and "completed" plus the LoadResult in "load" at the end. Stop only on a final state.
+        while load_id and res.get("status") not in ("loaded", "completed"):
+            if res.get("status") in ("failed", "error", "cancelled"):
+                raise RuntimeError(res.get("error") or f"Loading {repo} failed ({res.get('status')}).")
             mgr.check_cancel(job.id)
             frac = res.get("fraction")
-            mgr.progress(job.id, f"loading {repo}", round(frac * 100, 1) if frac else None)
-            res = await self.studio.call("get_job", {"kind": "load", "id": res["job_id"], "wait_s": 60}, timeout=120)
-            if res.get("status") in ("failed", "error"):
-                raise RuntimeError(res.get("error") or f"Loading {repo} failed.")
-            if isinstance(res.get("load"), dict):
-                res = res["load"]
+            pct = res.get("progress_percent") or (round(frac * 100, 1) if frac else None)
+            mgr.progress(job.id, f"loading {repo}", pct)
+            res = await self.studio.call("get_job", {"kind": "load", "id": load_id, "wait_s": 60}, timeout=120)
+        if isinstance(res.get("load"), dict):
+            res = res["load"]
+        if res.get("loaded") is False:
+            raise RuntimeError(res.get("error") or f"Unsloth Studio did not load {repo}.")
         return warnings
 
     def _out_dir(self, campaign: str) -> Path:

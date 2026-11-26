@@ -1,6 +1,6 @@
 [project]
 name = "unsloth-marketing-mcp"
-version = "0.1.0"
+version = "0.1.1"
 description = "Claude Desktop connector for local marketing image and video generation with Unsloth Studio on 8 GB GPUs"
 readme = "README.md"
 license = "Apache-2.0"

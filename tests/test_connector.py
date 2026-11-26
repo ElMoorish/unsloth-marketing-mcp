@@ -161,3 +161,27 @@ def test_admission_rejects_oversized_model():
     a = hardware.admit(need_vram_mb=None, min_free_ram_mb=6144, vram_buffer_mb=600, max_gpu_temp_c=83,
                        model_already_loaded=True, telemetry=hot)
     assert not a.ok and a.wait_s > 0
+
+
+async def test_slow_model_load_is_followed_until_studio_finishes(env):
+    fake, s, server = env
+    fake.slow_load_polls = 3  # Studio says "running" three times before "completed"
+    async with Client(server) as c:
+        r = sc(await c.call_tool("generate_marketing_image", {"prompt": "bottle"}))
+    assert r["status"] == "completed", r
+    load_polls = [c for c in fake.calls if c[0] == "get_job" and c[1].get("kind") == "load"]
+    assert len(load_polls) == 4
+    names = [c[0] for c in fake.calls]
+    assert names.index("generate_image") > max(i for i, n in enumerate(names) if n == "get_job")
+
+
+async def test_loaded_model_needs_less_free_ram(env, monkeypatch):
+    fake, s, server = env
+    fake.image_model = "unsloth/flux-3-image-klein-GGUF"
+    monkeypatch.setattr(hardware, "read_telemetry", lambda gpu_index=0: hardware.Telemetry(
+        gpu_available=True, vram_total_mb=8188, vram_used_mb=6000, vram_free_mb=2188,
+        gpu_temp_c=50, ram_total_mb=16000, ram_available_mb=3000))
+    async with Client(server) as c:
+        r = sc(await c.call_tool("generate_marketing_image", {"prompt": "bottle"}))
+    assert r["status"] == "completed", r
+    assert not any(c[0] == "load_model" for c in fake.calls)
