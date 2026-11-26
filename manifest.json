@@ -1,0 +1,72 @@
+{
+  "manifest_version": "0.4",
+  "name": "unsloth-marketing-studio",
+  "display_name": "Unsloth Studio Marketing (8 GB GPU)",
+  "version": "0.1.0",
+  "description": "Make marketing images and short videos on your own GPU with Unsloth Studio, with VRAM and RAM checks and a background job queue.",
+  "long_description": "Connects Claude Desktop to a local Unsloth Studio (http://127.0.0.1:8888) through Studio's own MCP server. Adds what an 8 GB / 16 GB RAM Windows PC needs: GPU and RAM checks before every job, a one-at-a-time job queue so long video renders never hit Claude Desktop's tool timeout, explicit image/video model swaps, marketing canvas presets, previews and video contact sheets Claude can look at, exact logo and CTA overlays, and a .recipe.json beside every file. Requires Unsloth Studio with Settings > Agents > Allow agent connections turned on and a full-access API key.",
+  "author": { "name": "Unsloth Marketing MCP contributors" },
+  "license": "Apache-2.0",
+  "keywords": ["unsloth", "image generation", "video generation", "marketing", "local", "gpu"],
+  "icon": "icon.png",
+  "server": {
+    "type": "uv",
+    "entry_point": "src/server.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": ["run", "--directory", "${__dirname}", "src/server.py"],
+      "env": {
+        "UNSLOTH_STUDIO_URL": "${user_config.studio_url}",
+        "UNSLOTH_API_KEY": "${user_config.api_key}",
+        "MARKETING_WORKSPACE": "${user_config.workspace_dir}",
+        "MIN_FREE_RAM_MB": "${user_config.min_free_ram_mb}"
+      }
+    }
+  },
+  "tools": [
+    { "name": "studio_check", "description": "Check Unsloth Studio, loaded models, VRAM, GPU temperature and free RAM." },
+    { "name": "list_marketing_models", "description": "Curated 8 GB-friendly image and video models with license notes." },
+    { "name": "generate_marketing_image", "description": "Generate or edit marketing stills with social presets and A/B seeds." },
+    { "name": "generate_marketing_video", "description": "Start an image-to-video or text-to-video clip as a background job." },
+    { "name": "get_job_status", "description": "Follow a job and get its output files." },
+    { "name": "list_jobs", "description": "Recent jobs." },
+    { "name": "cancel_job", "description": "Cancel a queued or running job." },
+    { "name": "inspect_asset", "description": "Show Claude an image or a video contact sheet." },
+    { "name": "add_brand_overlay", "description": "Add an exact logo, headline and CTA button without AI." }
+  ],
+  "compatibility": {
+    "platforms": ["win32", "darwin", "linux"],
+    "runtimes": { "python": ">=3.11" }
+  },
+  "user_config": {
+    "studio_url": {
+      "type": "string",
+      "title": "Unsloth Studio URL",
+      "description": "Where Unsloth Studio runs. Keep it on this computer.",
+      "default": "http://127.0.0.1:8888",
+      "required": true
+    },
+    "api_key": {
+      "type": "string",
+      "title": "Unsloth Studio API key",
+      "description": "Create a full-access key in Studio: Settings > API. An inference-only key cannot load models.",
+      "sensitive": true,
+      "required": true
+    },
+    "workspace_dir": {
+      "type": "directory",
+      "title": "Output folder",
+      "description": "Generated images, videos, previews and recipes are saved here. Input images must be inside it too.",
+      "required": true
+    },
+    "min_free_ram_mb": {
+      "type": "number",
+      "title": "Minimum free RAM (MB)",
+      "description": "Jobs wait to start until this much system RAM is free. 6144 suits a 16 GB PC.",
+      "default": 6144,
+      "min": 1024,
+      "max": 65536,
+      "required": false
+    }
+  }
+}

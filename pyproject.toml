@@ -1,0 +1,33 @@
+[project]
+name = "unsloth-marketing-mcp"
+version = "0.1.0"
+description = "Claude Desktop connector for local marketing image and video generation with Unsloth Studio on 8 GB GPUs"
+readme = "README.md"
+license = "Apache-2.0"
+authors = [{ name = "Unsloth Marketing MCP contributors" }]
+requires-python = ">=3.11"
+dependencies = [
+    "fastmcp>=4.1.5,<5",
+    "httpx>=0.28.1",
+    "nvidia-ml-py>=13.615.71",
+    "pillow>=13.0.0",
+    "psutil>=7.2.2",
+]
+
+[project.scripts]
+unsloth-marketing-mcp = "unsloth_marketing_mcp:main"
+
+[build-system]
+requires = ["uv_build>=0.11.32,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
